@@ -31,7 +31,7 @@ const on=k=>G('r',{})[k]!==false;
 for(const k in noms){const l=document.createElement('label');l.textContent=noms[k];const c=document.createElement('input');c.type='checkbox';c.checked=on(k);c.onchange=()=>{const r=G('r',{});r[k]=c.checked;S('r',r);afficher()};l.append(c);regl.append(l)}
 cle.value=G('cle','');gem.value=G('gem','');
 async function tester(){const k=gem.value.trim();if(!k){res.textContent='Colle d’abord ta clé';return}S('gem',k);const rapport=[];
-for(const m of ['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-4-hydrogen']){res.textContent='Test de '+m+'…';
+for(const m of ['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-3.8-flash']){res.textContent='Test de '+m+'…';
 try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:JSON.stringify({tools:[{google_search:{}}],contents:[{parts:[{text:'Nous sommes le '+new Date().toLocaleDateString('fr-FR')+'. Cherche le prochain combat de boxe poids lourds : affiche, lieu, date, heure de Paris et chaîne en France. Réponds en 5 lignes. Écris « à confirmer » si une information manque.'}]}]})});
 const d=await r.json(),c=d.candidates?.[0];
 if(!r.ok){rapport.push(m+' : refusé ('+r.status+') '+(d.error?.message||'').slice(0,160));continue}
