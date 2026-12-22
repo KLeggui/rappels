@@ -9,13 +9,13 @@ label{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1p
 input,select,button{font-size:16px;padding:12px;border-radius:10px;border:0;box-sizing:border-box;accent-color:#e64500}
 input:not([type=checkbox]),select,button{width:100%;margin:5px 0}
 button{background:linear-gradient(135deg,#d94000,#8f2500);color:#fff;font-weight:bold}
-#onglets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-#onglets button{width:auto;min-width:62px;height:56px;margin:0;background:#fff;color:#8f2500;border:3px solid transparent}
-#onglets button.actif{border-color:#ff6a1a;box-shadow:0 0 0 2px #fff}
-#onglets img{width:34px;height:34px;object-fit:contain;display:block;margin:auto}
+#onglets{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+#onglets button{width:100%;height:120px;font-size:30px;margin:0;background:#fff;color:#8f2500;border:3px solid transparent}
+[hidden]{display:none!important}
+#onglets img{width:100%;height:90px;object-fit:contain;display:block;margin:auto}
 </style></head><body>
 <h1>Ne rate rien</h1><div id="onglets"></div><div id="etat"></div><div id="liste"></div><div id="table"></div>
-<button onclick="maj()">Actualiser</button>
+<div id="actions" hidden><button onclick="vue=null;afficher()">← Retour</button><button onclick="maj()">Actualiser</button></div>
 <div id="options" hidden><h2>Ajouter un match</h2><select id="eq"><option>France</option><option>Maroc</option></select>
 <input id="adv" placeholder="Adversaire"><input id="quand" type="datetime-local"><button onclick="ajouter()">Ajouter</button>
 <h2>Mes alertes</h2><div id="regl"></div>
@@ -33,32 +33,34 @@ const foot=c=>json('https://api.football-data.org/v4/competitions/'+c,{'X-Auth-T
 const match=(k,m)=>({k,t:m.utcDate,c:m.homeTeam.name+' '+m.awayTeam.name,n:(m.homeTeam.shortName||'à définir')+' – '+(m.awayTeam.shortName||'à définir'),s:m.status});
 const espn=async id=>(await json(`https://site.web.api.espn.com/apis/site/v2/sports/soccer/all/teams/${id}/schedule?fixture=true`)).events||[];
 const nat=(k,id)=>async()=>(await espn(id)).map(e=>{const c=e.competitions[0].competitors,f=h=>c.find(x=>x.homeAway==h)?.team.displayName;return{k,t:e.date,n:f('home')+' – '+f('away')}});
-const T=[['tout','Tout'],['psg','PSG',/Paris Saint/],['lyon','Lyon',/Olympique Lyon/],['om','Marseille',/de Marseille/],['France','🇫🇷'],['Maroc','🇲🇦'],['f1','F1'],['gp','Moto'],['FL1','Ligue 1'],['CL','LDC'],['opt','⚙']];
-let vue='tout',erreurs=[];
-function onglets_(){onglets.innerHTML='';for(const [k,n] of T){const b=document.createElement('button'),u=G('logo',{})[k];b.title=n;if(k==vue)b.className='actif';if(u){const i=new Image();i.src=u;i.alt=n;i.onerror=()=>b.textContent=n;b.append(i)}else b.textContent=n;b.onclick=()=>{vue=k;afficher()};onglets.append(b)}}
+const T=[['psg','PSG',/Paris Saint/],['lyon','Lyon',/Olympique Lyon/],['om','Marseille',/de Marseille/],['France','France'],['Maroc','Maroc'],['f1','F1'],['gp','Moto'],['FL1','Ligue 1'],['CL','LDC'],['opt','⚙']];
+let vue=null,erreurs=[];
+function onglets_(){onglets.innerHTML='';for(const [k,n] of T){const b=document.createElement('button'),u=G('logo',{})[k];b.title=n;if(u){const i=new Image();i.src=u;i.alt=n;i.onerror=()=>b.textContent=n;b.append(i)}else b.textContent=n;b.onclick=()=>{vue=k;afficher()};onglets.append(b)}}
 const logo=(k,u)=>{if(u)S('logo',{...G('logo',{}),[k]:u})};
+const pages={France:'France national football team',Maroc:'Morocco national football team',f1:'Formula One',gp:'Grand Prix motorcycle racing'};
+async function logos(){for(const k in pages){if(G('logo',{})[k])continue;try{const d=await json('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=300&pilicense=any&titles='+encodeURIComponent(pages[k]));logo(k,Object.values(d.query.pages)[0].thumbnail?.source)}catch(e){}}onglets_()}
 const sources={
 France:nat('France',478),
 Maroc:nat('Maroc',2869),
 f1:()=>parAn(async y=>(await json(`https://api.jolpi.ca/ergast/f1/${y}.json`)).MRData.RaceTable.Races.map(r=>({k:'f1',t:r.date+'T'+r.time,n:r.raceName}))),
 gp:()=>parAn(async y=>(await json('https://api.motogp.pulselive.com/motogp/v1/events?seasonYear='+y)).flatMap(e=>(e.broadcasts||[]).filter(b=>b.type=='SESSION'&&b.shortname=='RAC'&&b.category?.acronym=='MGP').map(b=>({k:'gp',t:b.date_start,n:e.name})))),
-l1:async()=>{const all=(await foot('FL1/matches')).matches;for(const m of all)for(const x of [m.homeTeam,m.awayTeam])for(const [k,,re] of T)if(re?.test(x.name))logo(k,x.crest);return all.filter(m=>/Paris Saint|Olympique Lyon|de Marseille/.test(m.homeTeam.name+' '+m.awayTeam.name)).map(m=>match('l1',m))},
+l1:async()=>{const all=(await foot('FL1/matches')).matches;for(const m of all)for(const x of [m.homeTeam,m.awayTeam])for(const [k,,re] of T)if(re?.test(x.name))logo(k,x.crest);const stades={};try{for(const x of (await foot('FL1/teams')).teams)stades[x.id]=x.venue}catch(e){}return all.filter(m=>/Paris Saint|Olympique Lyon|de Marseille/.test(m.homeTeam.name+' '+m.awayTeam.name)).map(m=>({...match('l1',m),v:m.venue||stades[m.homeTeam.id]}))},
 ldc:async()=>(await foot('CL/matches')).matches.map(m=>match('ldc',m))};
 async function maj(){etat.textContent='Mise à jour…';const err=[];
 for(const k in sources){try{S('e_'+k,await sources[k]())}catch(e){err.push(noms[k])}}
-for(const [c,n] of [['FL1','Ligue 1'],['CL','Ligue des champions']]){try{const d=await foot(c+'/standings'),t=d.standings[0].table;logo(c,d.competition.emblem);S('tab_'+c,`<h2>${n}</h2><div class="c">`+t.map(x=>`${x.position}. ${x.team.shortName} — ${x.points} pts`).join('<br>')+'</div>')}catch(e){err.push('classement '+n)}}
+for(const [c,n] of [['FL1','Ligue 1'],['CL','Ligue des champions']]){try{const d=await foot(c+'/standings'),t=d.standings[0].table.slice(0,10);logo(c,d.competition.emblem);S('tab_'+c,`<h2>${n}</h2><div class="c">`+t.map(x=>`${x.position}. ${x.team.shortName} — ${x.points} pts`).join('<br>')+'</div>')}catch(e){err.push('classement '+n)}}
 erreurs=err;await afficher()}
 function ajouter(){if(!adv.value||!quand.value)return;S('man',[...G('man',[]),{k:eq.value,t:new Date(quand.value).toISOString(),n:eq.value+' – '+adv.value,man:1}]);adv.value=quand.value='';afficher()}
 function retirer(t){S('man',G('man',[]).filter(m=>m.t!=t));afficher()}
 async function afficher(){const err=erreurs;
 const tout=[...Object.keys(sources).flatMap(k=>G('e_'+k,[])),...G('man',[])];
 const ev=tout.filter(e=>on(e.k)&&new Date(e.t)>Date.now()&&!['POSTPONED','CANCELLED'].includes(e.s)).sort((a,b)=>new Date(a.t)-new Date(b.t));
-onglets_();options.hidden=vue!='opt';
+onglets_();onglets.hidden=!!vue;actions.hidden=etat.hidden=!vue;options.hidden=vue!='opt';
 const re=T.find(x=>x[0]==vue)?.[2];
-const choix=vue=='tout'?ev.slice(0,8):ev.filter(e=>re?e.k=='l1'&&re.test(e.c||''):e.k==(vue=='CL'?'ldc':vue));
-liste.innerHTML='';for(const e of choix.slice(0,10)){const d=document.createElement('div');d.className='c';d.innerHTML='<small></small><b></b><span></span>';d.children[0].textContent=noms[e.k].toUpperCase();d.children[1].textContent=e.n;d.children[2].textContent=new Date(e.t).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});if(e.man){d.onclick=()=>{if(d.dataset.x)retirer(e.t);else{d.dataset.x=1;d.children[2].textContent='Toucher encore pour supprimer'}}}liste.append(d)}
+const choix=ev.filter(e=>re?e.k=='l1'&&re.test(e.c||''):e.k==(vue=='CL'?'ldc':vue));
+liste.innerHTML='';for(const e of choix.slice(0,10)){const d=document.createElement('div');d.className='c';d.innerHTML='<small></small><b></b><span></span>';d.children[0].textContent=(e.k=='l1'?e.v||'Ligue 1':noms[e.k]).toUpperCase();d.children[1].textContent=e.n;d.children[2].textContent=new Date(e.t).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});if(e.man){d.onclick=()=>{if(d.dataset.x)retirer(e.t);else{d.dataset.x=1;d.children[2].textContent='Toucher encore pour supprimer'}}}liste.append(d)}
 table.innerHTML=vue=='FL1'||vue=='CL'?G('tab_'+vue,'<div class="c">Classement pas encore reçu</div>'):'';
-if(vue!='opt'&&vue!='FL1'&&vue!='CL'&&!choix.length){const k=re?'l1':vue;liste.innerHTML='<div class="c"></div>';liste.firstChild.textContent=!on(k)?'Alerte désactivée dans ⚙':err.includes(noms[k])?'La source ne répond pas':'Aucune date reçue pour le moment'}
+if(vue&&vue!='opt'&&vue!='FL1'&&vue!='CL'&&!choix.length){const k=re?'l1':vue;liste.innerHTML='<div class="c"></div>';liste.firstChild.textContent=!on(k)?'Alerte désactivée dans ⚙':err.includes(noms[k])?'La source ne répond pas':'Aucune date reçue pour le moment'}
 const N=window.Capacitor?.Plugins?.LocalNotifications;let msg=ev.length+' rendez-vous à venir';
 if(N){try{
 if((await N.requestPermissions()).display!='granted')msg='Notifications refusées : active-les dans les réglages Android';
@@ -71,5 +73,5 @@ const old=await N.getPending();if(old.notifications.length)await N.cancel(old);
 const liste2=Object.values(g).sort((a,b)=>a.at-b.at).slice(0,400).map((x,i)=>({id:i+1,title:x.titre,body:[...new Set(x.l)].join(', '),schedule:{at:new Date(x.at),allowWhileIdle:true}}));
 if(liste2.length)await N.schedule({notifications:liste2})}catch(e){msg='Erreur de notification : '+(e.message||e)}}
 etat.textContent=msg+(err.length?' · Non mis à jour : '+err.join(', '):'')}
-afficher();maj();
+afficher();logos();maj();
 </script></body></html>
