@@ -108,7 +108,7 @@ afficher();logos();maj();
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 body{background:#0d0704!important;isolation:isolate}
-body::before,body::after{content:"";position:fixed;inset:-60%;z-index:-1;pointer-events:none;background-size:520px 520px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .38 0 0 0 0 0 3 0 0 0 -1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");animation:fumee 22s ease-in-out infinite alternate;will-change:transform}
+body::before,body::after{content:"";position:fixed;inset:-60%;z-index:-1;pointer-events:none;background-size:520px 520px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .38 0 0 0 0 0 3 0 0 0 -1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");animation:fumee 22s ease-in-out infinite alternate;will-change:transform}
 body::after{opacity:.55;background-size:760px 760px;animation:fumee2 31s ease-in-out infinite alternate}
 @keyframes fumee{to{transform:translate3d(14%,-18%,0) rotate(14deg) scale(1.2)}}
 @keyframes fumee2{from{transform:scale(1.3)}to{transform:translate3d(-16%,12%,0) rotate(-18deg)}}
