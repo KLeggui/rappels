@@ -125,5 +125,31 @@ h1{text-shadow:0 0 18px #ff6a00}
 <script>
 onglets.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.go)return;e.stopPropagation();if(b.classList.contains('pop'))return;b.classList.add('pop');setTimeout(()=>{b.dataset.go=1;b.click()},380)},true);
 fixes.mma='mma.png';fixes.box='ibf.png';onglets_();
+  <!-- NOTIFICATIONS + MISE A JOUR AUTO -->
+<script>
+(()=>{
+const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l);
+let errs=[];const aff=afficher;afficher=()=>{erreurs=errs;return aff()};
+maj=async()=>{etat.textContent='Mise à jour…';
+try{const d=await json('https://raw.githubusercontent.com/KLeggui/rappels/main/data.json?'+Date.now());
+for(const k in d.ev)S('e_'+k,d.ev[k]);for(const k in d.tab)S('tab_'+k,d.tab[k]);S('logo',{...G('logo',{}),...d.logo});errs=d.err}
+catch(e){errs=['données GitHub']}
+await afficher()};
+maj();
+const b=document.createElement('button'),z=document.createElement('textarea'),c=document.createElement('button');
+b.textContent='Activer les notifications';c.textContent='Copier le code';z.readOnly=true;z.rows=5;z.style.width='100%';z.hidden=c.hidden=true;options.prepend(b,z,c);
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+b.onclick=async()=>{try{
+if(await Notification.requestPermission()!='granted')throw 'refusées';
+await navigator.serviceWorker.register('sw.js');const r=await navigator.serviceWorker.ready;
+const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign']);
+const pub=await crypto.subtle.exportKey('raw',k.publicKey),priv=(await crypto.subtle.exportKey('jwk',k.privateKey)).d;
+await (await r.pushManager.getSubscription())?.unsubscribe();
+const sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pub});
+z.value=JSON.stringify({pub:b64(pub),priv,sub,off:G('r',{})});z.hidden=c.hidden=false;
+}catch(e){alert('Notifications : '+(e.message||e))}};
+c.onclick=()=>navigator.clipboard.writeText(z.value).then(()=>c.textContent='Copié');
+})();
+</script>
 </script>
 
