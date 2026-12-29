@@ -125,6 +125,7 @@ h1{text-shadow:0 0 18px #ff6a00}
 <script>
 onglets.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.go)return;e.stopPropagation();if(b.classList.contains('pop'))return;b.classList.add('pop');setTimeout(()=>{b.dataset.go=1;b.click()},380)},true);
 fixes.mma='mma.png';fixes.box='ibf.png';onglets_();
+  </script>
   <!-- NOTIFICATIONS + MISE A JOUR AUTO -->
 <script>
 (()=>{
